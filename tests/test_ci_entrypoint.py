@@ -1,11 +1,14 @@
 """Check the CI entry point without executing application tests."""
 
 import os
+import runpy
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -34,34 +37,45 @@ class CiEntrypointTests(unittest.TestCase):
                     self.assertIn("unsupported", result.stderr.lower())
 
     def test_full_run_preserves_both_coverage_configurations(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory)
-            log = path / "calls"
-            coverage = path / "coverage"
-            coverage.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n')
-            coverage.chmod(0o755)
-            result = subprocess.run(
-                [str(ROOT / "runtests")],
-                cwd=ROOT,
-                env={
-                    **os.environ,
-                    "PATH": f"{path}:{os.environ['PATH']}",
-                    "CALLS": str(log),
-                },
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(
-                log.read_text().splitlines(),
-                [
-                    "erase",
-                    "run runtests.py --parallel --exclude-tag=selenium_tests",
-                    "run runtests.py --tag=selenium_tests --exclude-pytest",
-                    "combine",
-                    "xml",
-                ],
-            )
+        with patch.object(sys, "argv", ["runtests"]):
+            with patch("subprocess.run") as run:
+                run.return_value.returncode = 0
+                with self.assertRaises(SystemExit) as result:
+                    runpy.run_path(str(ROOT / "runtests"), run_name="__main__")
+        self.assertEqual(result.exception.code, 0)
+        self.assertEqual(
+            [" ".join(call.args[0]) for call in run.call_args_list],
+            [
+                "coverage erase",
+                "coverage run runtests.py --parallel --exclude-tag=selenium_tests",
+                "coverage run runtests.py --tag=selenium_tests --exclude-pytest",
+                "coverage combine",
+                "coverage xml",
+                f"{sys.executable} -m unittest discover -s tests -p test_ci_*.py",
+            ],
+        )
+
+    def test_focused_ci_test_uses_entry_point(self):
+        with patch.object(sys, "argv", ["runtests", "tests/test_ci_installer.py"]):
+            with patch("subprocess.run") as run:
+                run.return_value.returncode = 0
+                with self.assertRaises(SystemExit) as result:
+                    runpy.run_path(str(ROOT / "runtests"), run_name="__main__")
+        self.assertEqual(result.exception.code, 0)
+        self.assertEqual(
+            " ".join(run.call_args.args[0]),
+            f"{sys.executable} -m unittest discover -s tests -p test_ci_installer.py",
+        )
+
+    def test_extra_test_failure_is_reported(self):
+        with patch.object(sys, "argv", ["runtests"]):
+            with patch("subprocess.run") as run:
+                run.side_effect = [
+                    subprocess.CompletedProcess([], 0),
+                ] * 5 + [subprocess.CompletedProcess([], 1)]
+                with self.assertRaises(SystemExit) as result:
+                    runpy.run_path(str(ROOT / "runtests"), run_name="__main__")
+        self.assertEqual(result.exception.code, 1)
 
     def test_focused_channels_does_not_add_the_whole_test_directory(self):
         with tempfile.TemporaryDirectory() as directory:
