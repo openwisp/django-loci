@@ -573,6 +573,12 @@ installed locally first):
 Pass a Django test label or ``django_loci/tests/pytest_channels.py`` for a
 focused run.
 
+To run the test-entry-point checks separately:
+
+.. code-block:: shell
+
+    ./runtests tests/test_ci_entrypoint.py
+
 Contributing
 ------------
 
