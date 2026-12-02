@@ -4,7 +4,12 @@ Changelog
 Version 1.4.0 [unreleased]
 --------------------------
 
-Work in progress.
+Features
+~~~~~~~~
+
+- Added ``DJANGO_LOCI_TILE_REFERRER_POLICY`` to configure Leaflet tile
+  ``referrerPolicy`` for map layers `#109
+  <https://github.com/openwisp/django-loci/issues/109>`_.
 
 Version 1.3.0 [2026-09-01]
 --------------------------

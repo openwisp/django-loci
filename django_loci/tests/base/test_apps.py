@@ -1,9 +1,11 @@
+from copy import deepcopy
 from unittest.mock import patch
 
 from django.conf import settings
 from django.core.checks import Warning
 
 from ...apps import test_geocoding
+from ...leaflet import apply_tile_referrer_policy
 from .. import TestLociMixin
 
 
@@ -21,3 +23,61 @@ class BaseTestApps(TestLociMixin):
             ],
         )
         geocode_mocked.assert_called_once()
+
+    def test_apply_tile_referrer_policy(self):
+        from django_loci import settings as app_settings
+
+        base_settings = {
+            "TILES": [
+                (
+                    "Custom",
+                    "https://tiles.example/{z}/{x}/{y}.png?token=abc",
+                    {"attribution": "Example"},
+                ),
+                (
+                    "Legacy",
+                    "https://legacy.example/{z}/{x}/{y}.png",
+                    "Legacy attribution",
+                ),
+            ],
+            "OVERLAYS": [
+                (
+                    "Overlay",
+                    "https://overlay.example/{z}/{x}/{y}.png",
+                    {"attribution": "Overlay", "referrerPolicy": "origin"},
+                )
+            ],
+        }
+
+        with self.subTest("disabled when policy is unset"):
+            result = apply_tile_referrer_policy(deepcopy(base_settings), policy=None)
+            self.assertNotIn("referrerPolicy", result["TILES"][0][2])
+
+        with self.subTest("injects policy and preserves existing values"):
+            result = apply_tile_referrer_policy(
+                deepcopy(base_settings), policy="strict-origin"
+            )
+            self.assertEqual(result["TILES"][0][2]["referrerPolicy"], "strict-origin")
+            self.assertEqual(
+                result["TILES"][1][2],
+                {
+                    "attribution": "Legacy attribution",
+                    "referrerPolicy": "strict-origin",
+                },
+            )
+            self.assertEqual(
+                result["OVERLAYS"][0][2]["referrerPolicy"],
+                "origin",
+                msg="Explicit per-layer referrerPolicy must not be overwritten",
+            )
+
+        with self.subTest("reads DJANGO_LOCI_TILE_REFERRER_POLICY"):
+            tiles = {
+                "TILES": [("Map", "https://tiles.example/{z}/{x}/{y}.png", {})],
+                "OVERLAYS": [],
+            }
+            with patch.object(
+                app_settings, "DJANGO_LOCI_TILE_REFERRER_POLICY", "origin"
+            ):
+                result = apply_tile_referrer_policy(tiles)
+            self.assertEqual(result["TILES"][0][2]["referrerPolicy"], "origin")

@@ -10,6 +10,9 @@ DJANGO_LOCI_GEOCODE_RETRIES = getattr(settings, "DJANGO_LOCI_GEOCODE_RETRIES", 3
 DJANGO_LOCI_GEOCODE_API_KEY = getattr(
     settings, "DJANGO_LOCI_GEOCODE_GOOGLE_API_KEY", None
 )
+DJANGO_LOCI_TILE_REFERRER_POLICY = getattr(
+    settings, "DJANGO_LOCI_TILE_REFERRER_POLICY", None
+)
 FLOORPLAN_STORAGE = getattr(
     settings, "LOCI_FLOORPLAN_STORAGE", "django_loci.storage.OverwriteStorage"
 )
