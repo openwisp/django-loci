@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 _UNSET = object()
 
 
@@ -22,10 +24,13 @@ def apply_tile_referrer_policy(app_settings, policy=_UNSET):
         for layer in layers or []:
             name, url = layer[0], layer[1]
             options = layer[2] if len(layer) > 2 else {}
-            if isinstance(options, str):
+            if isinstance(options, Mapping):
+                options = dict(options)
+            elif options:
+                # Plain or lazy (gettext_lazy) attribution string.
                 options = {"attribution": options}
             else:
-                options = dict(options or {})
+                options = {}
             options.setdefault("referrerPolicy", policy)
             updated.append((name, url, options))
         return updated

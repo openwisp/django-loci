@@ -3,6 +3,8 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.core.checks import Warning
+from django.utils.functional import Promise
+from django.utils.translation import gettext_lazy as _
 
 from ...apps import test_geocoding
 from ...leaflet import apply_tile_referrer_policy
@@ -27,6 +29,7 @@ class BaseTestApps(TestLociMixin):
     def test_apply_tile_referrer_policy(self):
         from django_loci import settings as app_settings
 
+        lazy_attribution = _("Lazy attribution")
         base_settings = {
             "TILES": [
                 (
@@ -38,6 +41,16 @@ class BaseTestApps(TestLociMixin):
                     "Legacy",
                     "https://legacy.example/{z}/{x}/{y}.png",
                     "Legacy attribution",
+                ),
+                (
+                    "Lazy",
+                    "https://lazy.example/{z}/{x}/{y}.png",
+                    lazy_attribution,
+                ),
+                (
+                    "LazyDict",
+                    "https://lazydict.example/{z}/{x}/{y}.png",
+                    {"attribution": lazy_attribution},
                 ),
             ],
             "OVERLAYS": [
@@ -69,6 +82,26 @@ class BaseTestApps(TestLociMixin):
                 result["OVERLAYS"][0][2]["referrerPolicy"],
                 "origin",
                 msg="Explicit per-layer referrerPolicy must not be overwritten",
+            )
+
+        with self.subTest("preserves gettext_lazy attribution strings"):
+            result = apply_tile_referrer_policy(
+                deepcopy(base_settings), policy="origin"
+            )
+            self.assertIsInstance(
+                result["TILES"][2][2]["attribution"],
+                Promise,
+                msg="Legacy lazy attribution must stay lazy",
+            )
+            self.assertIs(
+                result["TILES"][2][2]["attribution"],
+                lazy_attribution,
+            )
+            self.assertEqual(result["TILES"][2][2]["referrerPolicy"], "origin")
+            self.assertIs(
+                result["TILES"][3][2]["attribution"],
+                lazy_attribution,
+                msg="Dict lazy attribution must stay lazy",
             )
 
         with self.subTest("reads DJANGO_LOCI_TILE_REFERRER_POLICY"):
