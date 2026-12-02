@@ -52,6 +52,15 @@ class BaseTestApps(TestLociMixin):
                     "https://lazydict.example/{z}/{x}/{y}.png",
                     {"attribution": lazy_attribution},
                 ),
+                (
+                    "EmptyOpts",
+                    "https://empty.example/{z}/{x}/{y}.png",
+                    None,
+                ),
+                (
+                    "NoOpts",
+                    "https://noopts.example/{z}/{x}/{y}.png",
+                ),
             ],
             "OVERLAYS": [
                 (
@@ -77,6 +86,16 @@ class BaseTestApps(TestLociMixin):
                     "attribution": "Legacy attribution",
                     "referrerPolicy": "strict-origin",
                 },
+            )
+            self.assertEqual(
+                result["TILES"][4][2],
+                {"referrerPolicy": "strict-origin"},
+                msg="Falsy non-mapping options must normalize to an empty dict",
+            )
+            self.assertEqual(
+                result["TILES"][5][2],
+                {"referrerPolicy": "strict-origin"},
+                msg="Missing options must still receive referrerPolicy",
             )
             self.assertEqual(
                 result["OVERLAYS"][0][2]["referrerPolicy"],
