@@ -1,9 +1,12 @@
 from collections.abc import Mapping
 
-_UNSET = object()
+# Matches Leaflet's current TileLayer default and keeps sending an origin
+# referrer for cross-origin HTTPS tiles when the document policy is
+# restrictive (e.g. same-site), which token-based tile providers need.
+TILE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
 
-def apply_tile_referrer_policy(app_settings, policy=_UNSET):
+def apply_tile_referrer_policy(app_settings):
     """
     Inject referrerPolicy into Leaflet TILES and OVERLAYS options.
 
@@ -12,12 +15,6 @@ def apply_tile_referrer_policy(app_settings, policy=_UNSET):
     that require it for token validation. Existing per-layer
     referrerPolicy values are preserved.
     """
-    if policy is _UNSET:
-        from . import settings as app_settings_module
-
-        policy = app_settings_module.DJANGO_LOCI_TILE_REFERRER_POLICY
-    if not policy:
-        return app_settings
 
     def _inject(layers):
         updated = []
@@ -31,7 +28,7 @@ def apply_tile_referrer_policy(app_settings, policy=_UNSET):
                 options = {"attribution": options}
             else:
                 options = {}
-            options.setdefault("referrerPolicy", policy)
+            options.setdefault("referrerPolicy", TILE_REFERRER_POLICY)
             updated.append((name, url, options))
         return updated
 

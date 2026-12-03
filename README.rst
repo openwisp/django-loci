@@ -250,35 +250,6 @@ Amount of retry API calls when geocoding requests fail.
 
 API key if required (eg: Google Maps).
 
-``DJANGO_LOCI_TILE_REFERRER_POLICY``
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-============ ========
-**type**:    ``str``
-**default**: ``None``
-============ ========
-
-Optional Leaflet ``TileLayer`` ``referrerPolicy`` value applied to every
-entry in ``LEAFLET_CONFIG['TILES']`` and ``LEAFLET_CONFIG['OVERLAYS']``.
-See the `Leaflet TileLayer referrerPolicy option
-<https://leafletjs.com/reference.html#tilelayer-referrerpolicy>`_.
-
-Useful when the site sends a restrictive document ``Referrer-Policy`` (for
-example ``same-site`` in OpenWISP deployments) and map tile providers
-require a ``Referer`` header for token validation. Set this to a value
-such as ``origin`` or ``strict-origin`` so tile requests still send a
-referrer.
-
-Layers that already define ``referrerPolicy`` in their options keep their
-explicit value. You can also set ``referrerPolicy`` per layer in
-``LEAFLET_CONFIG`` without using this setting.
-
-Example:
-
-::
-
-    DJANGO_LOCI_TILE_REFERRER_POLICY = 'origin'
-
 System Checks
 -------------
 
