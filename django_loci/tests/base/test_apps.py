@@ -1,6 +1,7 @@
 from copy import deepcopy
 from unittest.mock import patch
 
+from django.apps import apps
 from django.conf import settings
 from django.core.checks import Warning
 from django.utils.functional import Promise
@@ -65,7 +66,12 @@ class BaseTestApps(TestLociMixin):
                     "Overlay",
                     "https://overlay.example/{z}/{x}/{y}.png",
                     {"attribution": "Overlay", "referrerPolicy": "origin"},
-                )
+                ),
+                (
+                    "OverlayDefault",
+                    "https://overlay-default.example/{z}/{x}/{y}.png",
+                    {},
+                ),
             ],
         }
 
@@ -96,6 +102,11 @@ class BaseTestApps(TestLociMixin):
                 "origin",
                 msg="Explicit per-layer referrerPolicy must not be overwritten",
             )
+            self.assertEqual(
+                result["OVERLAYS"][1][2].get("referrerPolicy"),
+                TILE_REFERRER_POLICY,
+                msg="Overlays without an explicit policy must receive the default",
+            )
 
         with self.subTest("preserves gettext_lazy attribution strings"):
             result = apply_tile_referrer_policy(deepcopy(base_settings))
@@ -116,3 +127,36 @@ class BaseTestApps(TestLociMixin):
                 lazy_attribution,
                 msg="Dict lazy attribution must stay lazy",
             )
+
+    def test_ready_applies_tile_referrer_policy(self):
+        import leaflet
+
+        config = apps.get_app_config("django_loci")
+        tiles_backup = leaflet.app_settings["TILES"]
+        overlays_backup = leaflet.app_settings["OVERLAYS"]
+        try:
+            leaflet.app_settings["TILES"] = [
+                ("Map", "https://tiles.example/{z}/{x}/{y}.png", {})
+            ]
+            leaflet.app_settings["OVERLAYS"] = [
+                ("Overlay", "https://overlay.example/{z}/{x}/{y}.png", {})
+            ]
+            with (
+                patch.object(config, "__setmodels__"),
+                patch.object(config, "_load_receivers"),
+                patch("django_loci.base.admin.restore_readonly_widget_rendering"),
+            ):
+                config.ready()
+            self.assertEqual(
+                leaflet.app_settings["TILES"][0][2]["referrerPolicy"],
+                TILE_REFERRER_POLICY,
+                msg="LociConfig.ready() must apply referrerPolicy to TILES",
+            )
+            self.assertEqual(
+                leaflet.app_settings["OVERLAYS"][0][2]["referrerPolicy"],
+                TILE_REFERRER_POLICY,
+                msg="LociConfig.ready() must apply referrerPolicy to OVERLAYS",
+            )
+        finally:
+            leaflet.app_settings["TILES"] = tiles_backup
+            leaflet.app_settings["OVERLAYS"] = overlays_backup

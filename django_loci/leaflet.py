@@ -1,9 +1,9 @@
 from collections.abc import Mapping
 
-# Matches Leaflet's current TileLayer default and keeps sending an origin
-# referrer for cross-origin HTTPS tiles when the document policy is
-# restrictive (e.g. same-site), which token-based tile providers need.
-TILE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+# Overrides a restrictive document Referrer-Policy (e.g. same-site) so
+# cross-origin tile requests still send a Referer for token validation,
+# while keeping the full URL path for path-restricted providers.
+TILE_REFERRER_POLICY = "no-referrer-when-downgrade"
 
 
 def apply_tile_referrer_policy(app_settings):
