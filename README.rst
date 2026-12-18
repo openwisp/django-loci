@@ -8,23 +8,15 @@ django-loci
 .. image:: https://coveralls.io/repos/openwisp/django-loci/badge.svg
     :target: https://coveralls.io/r/openwisp/django-loci
 
-.. image:: https://img.shields.io/librariesio/release/github/openwisp/django-loci
-    :target: https://libraries.io/github/openwisp/django-loci#repository_dependencies
-    :alt: Dependency monitoring
-
 .. image:: https://img.shields.io/gitter/room/nwjs/nw.js.svg?style=flat-square
     :target: https://gitter.im/openwisp/general
 
 .. image:: https://badge.fury.io/py/django-loci.svg
-    :target: http://badge.fury.io/py/django-loci
+    :target: https://pypi.org/project/django-loci/
 
 .. image:: https://pepy.tech/badge/django-loci
     :target: https://pepy.tech/project/django-loci
     :alt: downloads
-
-.. image:: https://img.shields.io/badge/code%20style-black-000000.svg
-    :target: https://pypi.org/project/black/
-    :alt: code style: black
 
 ----
 
