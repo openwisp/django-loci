@@ -7,6 +7,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .base.geocoding_views import geocode
 from .channels.receivers import load_location_receivers
+from .leaflet import apply_tile_referrer_policy
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ class LociConfig(AppConfig):
         from .base.admin import restore_readonly_widget_rendering
 
         leaflet.app_settings["NO_GLOBALS"] = False
+        apply_tile_referrer_policy(leaflet.app_settings)
         restore_readonly_widget_rendering()
         self.__setmodels__()
         self._load_receivers()

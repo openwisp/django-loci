@@ -4,7 +4,13 @@ Changelog
 Version 1.4.0 [unreleased]
 --------------------------
 
-Work in progress.
+Features
+~~~~~~~~
+
+- Automatically set Leaflet tile ``referrerPolicy`` to
+  ``no-referrer-when-downgrade`` so map tiles keep working with
+  restrictive document ``Referrer-Policy`` headers `#109
+  <https://github.com/openwisp/django-loci/issues/109>`_.
 
 Version 1.3.0 [2026-09-01]
 --------------------------
